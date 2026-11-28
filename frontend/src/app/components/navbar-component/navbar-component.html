@@ -1,0 +1,67 @@
+<header class="nav" [class.nav--scrolled]="scrolled()">
+  <div class="container nav__inner">
+
+    <a routerLink="/books" class="brand" aria-label="ShelfMind home">
+      <svg class="brand__logo" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="var(--p-primary-color)" />
+        <path d="M9 11.5C9 10.4 9.9 9.5 11 9.5H17V26.5C15 25.3 12.2 25 9 25.6V11.5Z" fill="#ffffff" fill-opacity="0.95" />
+        <path d="M27 11.5C27 10.4 26.1 9.5 25 9.5H19V26.5C21 25.3 23.8 25 27 25.6V11.5Z" fill="#e0e7ff" fill-opacity="0.9" />
+        <circle cx="26" cy="10" r="4.2" fill="var(--p-app-ai)" />
+      </svg>
+      <div class="brand__text">
+        <span class="brand__name">ShelfMind</span>
+        <span class="brand__tag">Open Library</span>
+      </div>
+    </a>
+
+    <nav class="nav__links" aria-label="Main">
+      <a routerLink="/books" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: false }">
+        <i class="pi pi-compass" aria-hidden="true"></i><span>Catalog</span>
+      </a>
+      <a routerLink="/my-shelf" routerLinkActive="is-active">
+        <i class="pi pi-bookmark" aria-hidden="true"></i><span>My Shelf</span>
+        @if (isLoggedIn() && savedCount() > 0) {
+          <span class="nav__pill tnum">{{ savedCount() }}</span>
+        }
+      </a>
+      <a routerLink="/contribute" routerLinkActive="is-active">
+        <i class="pi pi-upload" aria-hidden="true"></i><span>Contribute</span>
+      </a>
+    </nav>
+
+    <div class="nav__right">
+      @if (isLoggedIn() && timeLeft() > 0) {
+        <span class="session" [class.session--low]="sessionLow()" title="Session time remaining">
+          <i class="pi pi-clock" aria-hidden="true"></i>
+          <span class="sr-only">Session time left:</span>
+          <span class="tnum" aria-hidden="true">{{ timeLabel() }}</span>
+        </span>
+      }
+
+      <button type="button" class="ai-trigger" (click)="openAssistant()" aria-label="Open ShelfMind AI Librarian">
+        <i class="pi pi-sparkles" aria-hidden="true"></i>
+        <span>AI Librarian</span>
+      </button>
+
+      <button type="button" class="icon-btn" (click)="theme.toggle()"
+              [attr.aria-label]="theme.isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+              [attr.aria-pressed]="theme.isDark()">
+        <i class="pi" [class.pi-sun]="theme.isDark()" [class.pi-moon]="!theme.isDark()" aria-hidden="true"></i>
+      </button>
+
+      @if (isLoggedIn()) {
+        <button type="button" class="user" (click)="menu.toggle($event)" aria-haspopup="menu">
+          <span class="user__avatar" aria-hidden="true">{{ initials() }}</span>
+          <span class="user__name">{{ fullName() }}</span><span class="sr-only">, account menu</span>
+          @if (hasGitHub()) { <i class="pi pi-github user__gh" aria-hidden="true"></i> }
+          <i class="pi pi-chevron-down user__chev" aria-hidden="true"></i>
+        </button>
+        <p-menu #menu [model]="menuItems" [popup]="true" appendTo="body" />
+      } @else {
+        <a routerLink="/login" class="link-btn">Sign in</a>
+        <a routerLink="/signup" class="cta-btn">Join free</a>
+      }
+    </div>
+
+  </div>
+</header>

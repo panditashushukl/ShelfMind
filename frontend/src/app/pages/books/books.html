@@ -1,0 +1,270 @@
+<div class="page container">
+
+  <!-- Featured Open-Access Discovery Banner -->
+  <section class="hero panel" aria-labelledby="hero-title">
+    <div class="hero__grid">
+      <div class="hero__main">
+        <p class="eyebrow">Royalty-Free Digital Editions · Instant In-Browser PDF</p>
+        <h1 id="hero-title" class="hero__title">Open knowledge, <em>instantly</em> readable.</h1>
+        <p class="hero__lead">
+          Explore verified Public Domain classics and Creative Commons computer science books. Read digital PDFs directly in your browser or discover titles by concept with ShelfMind AI.
+        </p>
+
+        <form class="ask" role="search" aria-label="Semantic AI library search" (ngSubmit)="ask()">
+          <i class="pi pi-sparkles ask__icon" aria-hidden="true"></i>
+          <label for="ask-input" class="sr-only">Describe what you want to read</label>
+          <input
+            id="ask-input" name="ask" type="text" class="ask__input" autocomplete="off"
+            [ngModel]="askQuery()" (ngModelChange)="askQuery.set($event)"
+            placeholder="Describe a topic, concept, or theme…" />
+          <p-button type="submit" label="Semantic Search" icon="pi pi-arrow-right" iconPos="right"
+                    [loading]="askLoading()" />
+        </form>
+
+        <div class="examples">
+          <span class="muted mono">Prompts:</span>
+          @for (ex of examples; track ex) {
+            <button type="button" class="chip" (click)="ask(ex)">{{ ex }}</button>
+          }
+        </div>
+
+        <div class="kpis tnum" aria-label="Library overview metrics">
+          <div class="kpi">
+            <span class="kpi__val">{{ catalog().length }}</span>
+            <span class="kpi__label">Royalty-Free Titles</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi__val">{{ pdfCount() }}</span>
+            <span class="kpi__label">Free Digital PDFs</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi__val">{{ availableCount() }}</span>
+            <span class="kpi__label">Borrowable Now</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi__val">{{ totalDownloads() }}</span>
+            <span class="kpi__label">PDF Downloads</span>
+          </div>
+        </div>
+      </div>
+
+      @if (spotlight(); as spot) {
+        <aside class="spotlight" aria-label="Featured open-access edition">
+          <div class="spotlight__cover">
+            <app-book-cover [book]="spot" />
+          </div>
+          <div class="spotlight__info">
+            <span class="badge badge--pdf mono">Featured Edition</span>
+            <h2 class="spotlight__title">{{ spot.title }}</h2>
+            <p class="spotlight__author">by {{ spot.author }}</p>
+            <p class="spotlight__meta mono">
+              {{ spot.licenseType || 'Public Domain' }}
+              @if (spot.pageCount) { · {{ spot.pageCount }} pp }
+            </p>
+            <div class="spotlight__actions">
+              <a class="spot-btn spot-btn--primary" [routerLink]="['/books', spot.id, 'read']">
+                <i class="pi pi-file-pdf" aria-hidden="true"></i> Read PDF
+              </a>
+              <a class="spot-btn spot-btn--ghost" [routerLink]="['/books', spot.id]">Details</a>
+            </div>
+          </div>
+        </aside>
+      }
+    </div>
+  </section>
+
+  <!-- Semantic Search Results Drawer/Panel -->
+  <div class="results-live" aria-live="polite">
+    @if (askedFor(); as asked) {
+      <section class="results panel rise" aria-label="Semantic search results">
+        <header class="results__head">
+          <div>
+            <p class="eyebrow">Semantic Vector Matches</p>
+            <h2 class="results__title">Results for “{{ asked }}”</h2>
+          </div>
+          <div class="results__actions">
+            <p-button label="Ask AI Librarian" icon="pi pi-sparkles" size="small" [outlined]="true" (onClick)="askAssistant()" />
+            <button type="button" class="icon-btn" (click)="closeAsk()" aria-label="Close semantic search results"><i class="pi pi-times" aria-hidden="true"></i></button>
+          </div>
+        </header>
+
+        @if (askLoading()) {
+          <div class="grid grid--results" aria-busy="true">
+            @for (s of skeletons.slice(0, 4); track s) { <div class="skeleton sk-card"></div> }
+          </div>
+        } @else if (askError()) {
+          <p class="state-text"><i class="pi pi-exclamation-circle" aria-hidden="true"></i> Semantic vector search is unavailable right now (verify Qdrant &amp; Gemini embedding config). Filter the catalog directly below.</p>
+        } @else if (askResults().length === 0) {
+          <p class="state-text"><i class="pi pi-search" aria-hidden="true"></i> No close vector matches found. Try rephrasing the topic or click "Ask AI Librarian".</p>
+        } @else {
+          <div class="grid grid--results" role="list">
+            @for (b of askResults(); track b.id; let i = $index) {
+              <div role="listitem"><app-book-card [book]="b" [index]="i" /></div>
+            }
+          </div>
+        }
+      </section>
+    }
+  </div>
+
+  <!-- Digital Catalog -->
+  <section id="catalogue" class="catalogue" aria-labelledby="catalogue-title">
+    <div class="catalogue__head">
+      <div>
+        <p class="eyebrow">Curated Archive</p>
+        <h2 id="catalogue-title" class="catalogue__title">Digital Catalog</h2>
+        <p class="muted tnum" aria-live="polite">
+          @if (loading()) { Loading catalog… } @else { Showing {{ filtered().length }} of {{ catalog().length }} open-access editions }
+        </p>
+      </div>
+      <a class="add-btn" routerLink="/contribute">
+        <i class="pi pi-plus" aria-hidden="true"></i> Contribute edition
+      </a>
+    </div>
+
+    <div class="toolbar">
+      <div class="field field--search">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <label for="filter-input" class="sr-only">Filter by title, author, genre, or license</label>
+        <input id="filter-input" type="search" autocomplete="off" placeholder="Filter by title, author, genre, or license…"
+               [ngModel]="query()" (ngModelChange)="setQuery($event)" />
+      </div>
+
+      <div class="toolbar__right">
+        <div class="license-group" role="group" aria-label="Filter by license">
+          <button type="button" class="chip" [attr.aria-pressed]="licenseFilter() === 'all'" (click)="setLicense('all')">All Licenses</button>
+          <button type="button" class="chip" [attr.aria-pressed]="licenseFilter() === 'public-domain'" (click)="setLicense('public-domain')">Public Domain</button>
+          <button type="button" class="chip" [attr.aria-pressed]="licenseFilter() === 'creative-commons'" (click)="setLicense('creative-commons')">Creative Commons</button>
+        </div>
+
+        <button type="button" class="chip" [attr.aria-pressed]="availableOnly()" (click)="toggleAvailableOnly()">
+          <i class="pi pi-check-circle" aria-hidden="true"></i> Borrowable
+        </button>
+
+        <p-select inputId="sort-select" [options]="sortOptions" optionLabel="label" optionValue="value"
+                  [ngModel]="sort()" (ngModelChange)="setSort($event)" ariaLabel="Sort books" />
+
+        <div class="seg" role="group" aria-label="View mode">
+          <button type="button" [attr.aria-pressed]="view() === 'grid'" (click)="setView('grid')" aria-label="Grid view">
+            <i class="pi pi-th-large" aria-hidden="true"></i>
+          </button>
+          <button type="button" [attr.aria-pressed]="view() === 'table'" (click)="setView('table')" aria-label="Table view">
+            <i class="pi pi-list" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (genres().length) {
+      <div class="chips" role="group" aria-label="Filter by genre">
+        <button type="button" class="chip" [attr.aria-pressed]="!genre()" (click)="setGenre(null)">All Genres <span class="count">{{ catalog().length }}</span></button>
+        @for (g of genres(); track g.name) {
+          <button type="button" class="chip" [attr.aria-pressed]="genre() === g.name" (click)="setGenre(g.name)">
+            <span class="dot" [style.background]="dot(g.name)" aria-hidden="true"></span>{{ g.name }} <span class="count">{{ g.count }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="grid" aria-busy="true" aria-label="Loading books">
+        @for (s of skeletons; track s) { <div class="skeleton sk-card"></div> }
+      </div>
+    } @else if (loadFailed()) {
+      <div class="state panel">
+        <i class="pi pi-exclamation-triangle state__icon" aria-hidden="true"></i>
+        <h3>The catalog could not be loaded</h3>
+        <p class="muted">Ensure the ShelfMind API server is reachable and try again.</p>
+        <p-button label="Retry" icon="pi pi-refresh" (onClick)="loadCatalog()" />
+      </div>
+    } @else if (filtered().length === 0) {
+      <div class="state panel">
+        <i class="pi pi-inbox state__icon" aria-hidden="true"></i>
+        @if (hasFilters()) {
+          <h3>No editions match your filters</h3>
+          <p class="muted">Adjust your search keyword, genre, or license filter.</p>
+          <p-button label="Clear all filters" icon="pi pi-filter-slash" severity="secondary" [outlined]="true" (onClick)="clearFilters()" />
+        } @else {
+          <h3>Your library catalog is empty</h3>
+          <p class="muted">Contribute your first open-access book and digital PDF.</p>
+          <p-button label="Contribute a book" icon="pi pi-plus" routerLink="/contribute" />
+        }
+      </div>
+    } @else if (view() === 'grid') {
+      <div class="grid" role="list">
+        @for (b of pageItems(); track b.id; let i = $index) {
+          <div role="listitem"><app-book-card [book]="b" [index]="i" /></div>
+        }
+      </div>
+      @if (filtered().length > 12) {
+        <p-paginator [first]="first()" [rows]="rows()" [totalRecords]="filtered().length"
+                     [rowsPerPageOptions]="[12, 24, 48]" [showCurrentPageReport]="true"
+                     currentPageReportTemplate="{first}–{last} of {totalRecords}"
+                     (onPageChange)="onPage($event)" />
+      }
+    } @else {
+      <div class="table-wrap panel">
+        <p-table [value]="filtered()" [paginator]="filtered().length > 10" [rows]="10" [rowsPerPageOptions]="[10, 25, 50]"
+                 [rowHover]="true" [tableStyle]="{ 'min-width': '40rem' }">
+          <ng-template #header>
+            <tr>
+              <th pSortableColumn="title" scope="col">Edition <p-sorticon field="title" /></th>
+              <th pSortableColumn="author" scope="col" class="hide-sm">Author <p-sorticon field="author" /></th>
+              <th scope="col" class="hide-md">Genre</th>
+              <th scope="col" class="hide-lg">License</th>
+              <th pSortableColumn="averageRating" scope="col">Rating <p-sorticon field="averageRating" /></th>
+              <th scope="col">Status</th>
+              <th scope="col">Digital PDF</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-b>
+            <tr>
+              <td>
+                <div class="row-title">
+                  <div class="row-cover"><app-book-cover [book]="b" size="sm" /></div>
+                  <div>
+                    <a class="row-link" [routerLink]="['/books', b.id]">{{ b.title }}</a>
+                    <div class="muted small show-sm-only">{{ b.author }}</div>
+                    @if (b.publicationYear || b.pageCount) {
+                      <div class="muted small tnum hide-sm">
+                        @if (b.publicationYear) { {{ b.publicationYear }} }
+                        @if (b.publicationYear && b.pageCount) { · }
+                        @if (b.pageCount) { {{ b.pageCount }} pp }
+                      </div>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td class="hide-sm">{{ b.author }}</td>
+              <td class="hide-md">
+                @if (b.genre) { <span class="chip chip--static"><span class="dot" [style.background]="dot(b.genre)" aria-hidden="true"></span>{{ b.genre }}</span> }
+              </td>
+              <td class="hide-lg mono small muted">{{ b.licenseType || 'Public Domain' }}</td>
+              <td class="tnum">
+                @if (b.averageRating) {
+                  <span class="rating"><i class="pi pi-star-fill" aria-hidden="true"></i>{{ b.averageRating }}</span>
+                } @else { <span class="muted small">—</span> }
+              </td>
+              <td>
+                @if (b.isAvailable) {
+                  <span class="badge badge--ok"><i class="pi pi-check-circle" aria-hidden="true"></i>Available</span>
+                } @else {
+                  <span class="badge badge--busy"><i class="pi pi-clock" aria-hidden="true"></i>Borrowed</span>
+                }
+              </td>
+              <td>
+                @if (b.hasDigitalPdf || b.pdfUrl) {
+                  <a class="table-pdf-link" [routerLink]="['/books', b.id, 'read']">
+                    <i class="pi pi-file-pdf" aria-hidden="true"></i> Read
+                  </a>
+                } @else {
+                  <span class="muted small">—</span>
+                }
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    }
+  </section>
+</div>

@@ -1,0 +1,200 @@
+<div class="page container">
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a routerLink="/books"><i class="pi pi-arrow-left" aria-hidden="true"></i> Back to Catalog</a>
+  </nav>
+
+  @if (loading()) {
+    <div class="detail" aria-busy="true" aria-label="Loading book">
+      <div class="skeleton sk-cover"></div>
+      <div class="detail__main">
+        <div class="skeleton sk-line" style="width: 30%"></div>
+        <div class="skeleton sk-line sk-line--xl" style="width: 80%"></div>
+        <div class="skeleton sk-line" style="width: 40%"></div>
+        <div class="skeleton sk-line" style="width: 95%"></div>
+      </div>
+    </div>
+  } @else if (loadFailed() || !book()) {
+    <div class="state panel">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <h1>Edition not found</h1>
+      <p class="muted">It may have been removed, or the connection failed.</p>
+      <p-button label="Return to Catalog" icon="pi pi-arrow-left" routerLink="/books" />
+    </div>
+  } @else {
+    @let b = book()!;
+
+    <article class="detail rise">
+      <div class="detail__sidebar">
+        <div class="detail__cover">
+          <app-book-cover [book]="b" size="lg" [decorative]="false" />
+        </div>
+
+        <section class="panel provenance" aria-label="Open-Access License and Provenance">
+          <h2 class="provenance__head mono">Open-Access Provenance</h2>
+          <dl class="provenance__list">
+            <div>
+              <dt>License</dt>
+              <dd><span class="badge badge--pdf mono">{{ b.licenseType || 'Public Domain' }}</span></dd>
+            </div>
+            <div>
+              <dt>Digital PDF</dt>
+              <dd>
+                @if (hasPdf()) {
+                  <span class="badge badge--ok"><i class="pi pi-check-circle" aria-hidden="true"></i> Verified</span>
+                } @else {
+                  <span class="muted">None attached</span>
+                }
+              </dd>
+            </div>
+            <div><dt>Archive</dt><dd>{{ b.sourcePlatform || 'ShelfMind Archive' }}</dd></div>
+            @if (b.pageCount) { <div><dt>Extent</dt><dd class="tnum">{{ b.pageCount }} pages</dd></div> }
+            @if (b.language) { <div><dt>Language</dt><dd>{{ b.language }}</dd></div> }
+            @if (b.downloadCount !== undefined) { <div><dt>Downloads</dt><dd class="tnum">{{ b.downloadCount }}</dd></div> }
+            <div><dt>Catalog ID</dt><dd class="mono">{{ b.isbn }}</dd></div>
+          </dl>
+          @if (b.sourceUrl) {
+            <a class="provenance__link" [href]="b.sourceUrl" target="_blank" rel="noopener noreferrer">
+              <i class="pi pi-external-link" aria-hidden="true"></i> Official Edition at {{ b.sourcePlatform || 'Source' }}
+            </a>
+          }
+        </section>
+      </div>
+
+      <div class="detail__main">
+        <div class="detail__eyebrow-row">
+          @if (b.genre) {
+            <p class="eyebrow"><span class="dot" [style.background]="dot()" aria-hidden="true"></span> {{ b.genre }}</p>
+          }
+          @if (b.publicationYear) {
+            <span class="muted mono small">{{ b.publicationYear }}</span>
+          }
+        </div>
+
+        <h1 class="detail__title">{{ b.title }}</h1>
+        @if (b.subtitle) {
+          <p class="detail__subtitle">{{ b.subtitle }}</p>
+        }
+        <p class="detail__author">by {{ b.author }}</p>
+
+        <div class="detail__meta">
+          @if (b.averageRating) {
+            <span class="stars" role="img" [attr.aria-label]="'Rated ' + b.averageRating + ' out of 5'">
+              @for (on of stars(); track $index) { <i class="pi" [class.pi-star-fill]="on" [class.pi-star]="!on" aria-hidden="true"></i> }
+              <span class="tnum">{{ b.averageRating }}</span>
+            </span>
+          } @else {
+            <span class="muted">No ratings yet</span>
+          }
+          @if (isAvailable()) {
+            <span class="badge badge--ok"><i class="pi pi-check-circle" aria-hidden="true"></i>Copy Available</span>
+          } @else {
+            <span class="badge badge--busy"><i class="pi pi-clock" aria-hidden="true"></i>Copy On Loan</span>
+          }
+        </div>
+
+        @if (b.description) {
+          <p class="detail__desc">{{ b.description }}</p>
+        }
+
+        <div class="detail__actions">
+          @if (hasPdf()) {
+            <a class="pdf-cta pdf-cta--primary" [routerLink]="['/books', b.id, 'read']">
+              <i class="pi pi-book" aria-hidden="true"></i> Read Digital PDF
+            </a>
+            <a class="pdf-cta pdf-cta--outline" [href]="downloadUrl()" target="_blank" rel="noopener">
+              <i class="pi pi-download" aria-hidden="true"></i> Download PDF
+            </a>
+          }
+
+          <p-button
+            [label]="isSaved() ? 'Saved on Shelf' : 'Save to Shelf'"
+            [icon]="isSaved() ? 'pi pi-bookmark-fill' : 'pi pi-bookmark'"
+            severity="secondary" [outlined]="!isSaved()" size="large"
+            (onClick)="toggleBookmark()" />
+
+          @if (!hasBorrow()) {
+            <p-button [label]="authService.isLoggedIn() ? 'Borrow copy' : 'Sign in to borrow'"
+                      icon="pi pi-calendar-plus" severity="secondary" [outlined]="true" size="large"
+                      (onClick)="openBorrowDialog()" />
+          } @else if (isBorrower()) {
+            <p-button label="Return copy" icon="pi pi-undo" severity="warn" size="large" (onClick)="confirmReturn()" />
+          }
+
+          <p-button label="Ask AI" icon="pi pi-sparkles" severity="secondary" [outlined]="true" size="large" (onClick)="askAssistant()" />
+
+          @if (isOwner()) {
+            <a class="pdf-cta pdf-cta--outline" [routerLink]="['/books', b.id, 'edit']">
+              <i class="pi pi-pencil" aria-hidden="true"></i> Edit / Upload PDF
+            </a>
+            <p-button label="Delete" icon="pi pi-trash" severity="danger" [text]="true" size="large" (onClick)="confirmDelete()" />
+          }
+        </div>
+
+        @if (hasBorrow()) {
+          <p class="borrow-note panel">
+            <i class="pi pi-calendar" aria-hidden="true"></i>
+            <span>
+              Physical copy borrowed @if (b.borrow?.borrowStartDate) { from <strong class="tnum">{{ b.borrow?.borrowStartDate | date: 'd MMM' }}</strong> }
+              until <strong class="tnum">{{ b.borrow?.borrowEndDate | date: 'd MMM yyyy' }}</strong>. Digital PDF remains open to read anytime.
+            </span>
+          </p>
+        }
+
+        <div class="cols">
+          <section class="block" aria-labelledby="comments-title">
+            <h2 id="comments-title" class="block__title">Reader Discussion @if (b.comments?.length) { <span class="count tnum">{{ b.comments!.length }}</span> }</h2>
+
+            @if (b.comments?.length) {
+              <ul class="comments">
+                @for (comment of b.comments; track $index) {
+                  <li class="comment panel">
+                    <span class="comment__avatar" aria-hidden="true">{{ initials(comment.authorFullName) }}</span>
+                    <div>
+                      <p class="comment__author">{{ comment.authorFullName }}</p>
+                      <p class="comment__text">{{ comment.content }}</p>
+                    </div>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">No discussion notes yet. Share your thoughts below.</p>
+            }
+
+            <div class="panel form-panel">
+              <app-comment-form [bookId]="b.id" (commentAdded)="reloadBook()" />
+            </div>
+          </section>
+
+          <section class="block panel rating-box" aria-labelledby="ratings-title">
+            <h2 id="ratings-title" class="block__title block__title--sm">Rate this edition</h2>
+            <app-rating-form
+              [sessionUserId]="authService.userDetails().userId ?? 0"
+              [bookId]="b.id"
+              [bookRatings]="b.ratings"
+              (ratingAdded)="reloadBook()" />
+            @if (b.ratings?.length) {
+              <p class="muted small ratings-count tnum">{{ b.ratings!.length }} {{ b.ratings!.length === 1 ? 'rating' : 'ratings' }}, average {{ b.averageRating }}/5</p>
+            }
+          </section>
+        </div>
+      </div>
+    </article>
+
+    <p-dialog header="Borrow physical copy" [(visible)]="showBorrowDialog" [modal]="true" [draggable]="false"
+              [style]="{ width: 'min(94vw, 420px)' }" [closable]="true" [dismissableMask]="true">
+      <div class="dialog-body">
+        <p>Select your loan dates for <strong>{{ b.title }}</strong> (up to 3 months).</p>
+        <p-datepicker [(ngModel)]="selectedBorrowDates" selectionMode="range" [inline]="true"
+                      [minDate]="minDate" [maxDate]="maxDate" dateFormat="dd/mm/yy" />
+      </div>
+      <ng-template #footer>
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showBorrowDialog.set(false)" />
+        <p-button label="Confirm loan" icon="pi pi-check" (onClick)="confirmBorrow()" />
+      </ng-template>
+    </p-dialog>
+  }
+</div>
+
+<p-toast />
+<p-confirmdialog />

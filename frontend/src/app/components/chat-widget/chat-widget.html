@@ -1,0 +1,52 @@
+@if (isOpen()) {
+  <div class="drawer-scrim" (click)="close()" aria-hidden="true"></div>
+  <aside class="drawer panel" id="chat-panel" role="dialog" aria-label="ShelfMind AI Librarian" (keydown)="onPanelKeydown($event)">
+    <div class="drawer__head">
+      <span class="drawer__avatar" aria-hidden="true"><i class="pi pi-sparkles"></i></span>
+      <div class="drawer__heading">
+        <h2 class="drawer__title">ShelfMind AI Librarian</h2>
+        <p class="drawer__sub">Grounded in live catalog &amp; PDF index</p>
+      </div>
+      <button type="button" class="icon-btn icon-btn--sm" (click)="clearChat()" aria-label="Clear conversation"><i class="pi pi-trash" aria-hidden="true"></i></button>
+      <button type="button" class="icon-btn icon-btn--sm" (click)="close()" aria-label="Close AI Librarian"><i class="pi pi-times" aria-hidden="true"></i></button>
+    </div>
+
+    <div class="drawer__messages" #messagesContainer role="log" aria-live="polite" aria-label="Conversation">
+      @for (msg of messages(); track $index) {
+        <div class="msg" [class.msg--user]="msg.role === 'user'">
+          @if (msg.role === 'assistant') {
+            <span class="msg__avatar" aria-hidden="true"><i class="pi pi-sparkles"></i></span>
+          }
+          <div class="msg__bubble">
+            <span class="sr-only">{{ msg.role === 'user' ? 'You:' : 'Librarian:' }}</span>
+            @if (msg.content) { <span class="msg__text">{{ msg.content }}</span> }
+            @if (msg.isStreaming && !msg.content) {
+              <span class="typing" aria-label="The assistant is thinking"><span></span><span></span><span></span></span>
+            } @else if (msg.isStreaming) {
+              <span class="cursor" aria-hidden="true"></span>
+            }
+          </div>
+        </div>
+      }
+
+      @if (messages().length <= 1) {
+        <div class="suggestions" role="group" aria-label="Suggested questions">
+          <span class="suggestions__label mono">Try asking</span>
+          @for (s of suggestions; track s) {
+            <button type="button" class="chip" (click)="send(s)" [disabled]="isLoading()">{{ s }}</button>
+          }
+        </div>
+      }
+    </div>
+
+    <form class="drawer__input" (submit)="$event.preventDefault(); sendMessage()">
+      <label for="chat-input" class="sr-only">Ask the ShelfMind AI Librarian</label>
+      <input #chatInput id="chat-input" type="text" autocomplete="off"
+             [value]="userMessage()" (input)="onInput($event)" (keydown)="onKeyDown($event)"
+             placeholder="Ask about topics, authors, licenses, or PDFs…" [disabled]="isLoading()" />
+      <button type="submit" class="send" [disabled]="isLoading() || !userMessage().trim()" aria-label="Send">
+        <i class="pi pi-arrow-up" aria-hidden="true"></i>
+      </button>
+    </form>
+  </aside>
+}

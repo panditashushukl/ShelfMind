@@ -1,0 +1,82 @@
+<div class="reader-shell" [class.reader-shell--dim]="darkSurface()">
+  @if (loading()) {
+    <div class="container reader-state">
+      <div class="skeleton sk-bar"></div>
+      <div class="skeleton sk-frame"></div>
+    </div>
+  } @else if (loadFailed() || !book()) {
+    <div class="container reader-state">
+      <div class="panel empty-card">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <h1>Digital edition unavailable</h1>
+        <p class="muted">We could not load this book's reading room.</p>
+        <p-button label="Back to Catalog" icon="pi pi-arrow-left" routerLink="/books" />
+      </div>
+    </div>
+  } @else {
+    @let b = book()!;
+
+    <header class="reader-bar">
+      <div class="container reader-bar__inner">
+        <div class="reader-bar__left">
+          <a class="back-link" [routerLink]="['/books', b.id]">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i>
+            <span>Details</span>
+          </a>
+          <div class="reader-bar__title-group">
+            <h1 class="reader-bar__title">{{ b.title }}</h1>
+            <p class="reader-bar__sub">
+              {{ b.author }}
+              @if (b.licenseType) { · <span class="mono">{{ b.licenseType }}</span> }
+              @if (b.pageCount) { · <span class="tnum">{{ b.pageCount }} pp</span> }
+            </p>
+          </div>
+        </div>
+
+        <div class="reader-bar__actions">
+          <button type="button" class="icon-btn" (click)="toggleSurface()"
+                  [attr.aria-label]="darkSurface() ? 'Bright reading frame' : 'Dim reading frame'">
+            <i class="pi" [class.pi-sun]="darkSurface()" [class.pi-moon]="!darkSurface()" aria-hidden="true"></i>
+          </button>
+
+          <p-button label="Ask AI" icon="pi pi-sparkles" severity="secondary" [outlined]="true" size="small" (onClick)="askAbout()" />
+
+          @if (b.sourceUrl) {
+            <a class="action-pill action-pill--ghost" [href]="b.sourceUrl" target="_blank" rel="noopener noreferrer">
+              <i class="pi pi-external-link" aria-hidden="true"></i> {{ b.sourcePlatform || 'Official Source' }}
+            </a>
+          }
+
+          @if (b.hasDigitalPdf || b.pdfUrl) {
+            <a class="action-pill action-pill--primary" [href]="downloadUrl()" target="_blank" rel="noopener">
+              <i class="pi pi-download" aria-hidden="true"></i> Download PDF
+            </a>
+          }
+        </div>
+      </div>
+    </header>
+
+    <div class="container reader-stage">
+      @if ((b.hasDigitalPdf || b.pdfUrl) && safePdfUrl()) {
+        <div class="pdf-frame-wrap panel">
+          <iframe
+            class="pdf-frame"
+            [src]="safePdfUrl()!"
+            [title]="'Digital PDF reader for ' + b.title">
+          </iframe>
+        </div>
+        <p class="reader-note muted">
+          If your browser blocks inline PDF previews, use <a [href]="downloadUrl()" target="_blank" rel="noopener">Download PDF</a>
+          @if (b.sourceUrl) { or visit the <a [href]="b.sourceUrl" target="_blank" rel="noopener noreferrer">original open-access archive at {{ b.sourcePlatform }}</a> }.
+        </p>
+      } @else {
+        <div class="panel empty-card">
+          <i class="pi pi-file-pdf" aria-hidden="true"></i>
+          <h2>No digital PDF attached yet</h2>
+          <p class="muted">You can attach a royalty-free PDF file from the Edit Book page.</p>
+          <p-button label="Back to book" icon="pi pi-arrow-left" [routerLink]="['/books', b.id]" />
+        </div>
+      }
+    </div>
+  }
+</div>

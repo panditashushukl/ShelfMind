@@ -1,0 +1,9 @@
+.pdf-upload {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--p-app-radius-sm);
+  border: 1px dashed var(--p-app-border-strong);
+  background: var(--p-app-sunken);
+}
+.small { font-size: 0.82rem; color: var(--p-app-ai); }

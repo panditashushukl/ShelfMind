@@ -1,0 +1,65 @@
+spring:
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 26MB
+  security:
+    oauth2:
+      client:
+        registration:
+          github:
+            client-id: test-client-id
+            client-secret: test-client-secret
+            redirect-uri: http://localhost:4200/login/oauth2/code/github
+  ai:
+    mcp:
+      server:
+        name: shelfmind-library
+        version: 1.0.0
+        protocol: STATELESS
+        streamable-http:
+          mcp-endpoint: /mcp
+    google:
+      genai:
+        api-key: test-gemini-key
+        chat:
+          options:
+            model: gemini-2.0-flash
+        embedding:
+          api-key: test-gemini-key
+          text:
+            options:
+              model: text-embedding-004
+
+frontend:
+  url: http://localhost:4200/
+
+jwt:
+  secret: dGVzdC1vbmx5LWp3dC1zZWNyZXQtbm90LXVzZWQtYW55d2hlcmUtZWxzZS0wMDA
+  expiration: 300000
+  jwtRefreshExpirationMs: 600000
+
+quartz:
+  scheduler:
+    cron: "0 0 0 * * ?"  # Every day at midnight
+
+qdrant:
+  url: http://localhost:6333
+  collection: books
+  init-collection: false
+
+ai:
+  enabled: true
+  daily-limit: 20
+
+ollama:
+  api-url: http://localhost:11434
+
+app:
+  storage:
+    pdf-dir: ${java.io.tmpdir}/shelfmind-test-pdfs
+  indexing:
+    scheduled:
+      enabled: false   # no nightly run / Ollama calls in the Spring context tests
+    on-change:
+      enabled: false

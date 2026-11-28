@@ -1,0 +1,107 @@
+<div class="container form-page narrow">
+  <p-toast />
+  <div class="panel form-card rise">
+    <div class="form-card__head">
+      <p class="eyebrow">{{ editBookId() ? 'Edit Catalog Record' : 'Open-Access Contribution' }}</p>
+      <h1>{{ editBookId() ? 'Update edition' : 'Contribute a royalty-free book' }}</h1>
+      <p>Attach a verified open-access license and digital PDF so readers can view it immediately in ShelfMind.</p>
+    </div>
+
+    <form class="form-grid" (ngSubmit)="submitForm()">
+      <div class="form-field">
+        <label for="title">Title <span class="req" aria-hidden="true">*</span></label>
+        <input pInputText id="title" type="text" name="title" [(ngModel)]="book().title" placeholder="e.g. On the Origin of Species" required />
+      </div>
+
+      <div class="form-field">
+        <label for="subtitle">Subtitle</label>
+        <input pInputText id="subtitle" type="text" name="subtitle" [(ngModel)]="book().subtitle" placeholder="Optional edition subtitle" />
+      </div>
+
+      <div class="form-grid form-grid--2">
+        <div class="form-field">
+          <label for="author">Author <span class="req" aria-hidden="true">*</span></label>
+          <input pInputText id="author" type="text" name="author" [(ngModel)]="book().author" placeholder="e.g. Charles Darwin" required />
+        </div>
+        <div class="form-field">
+          <label for="genre">Genre</label>
+          <input pInputText id="genre" type="text" name="genre" [(ngModel)]="book().genre" list="genre-options" placeholder="Pick or type a genre" autocomplete="off" />
+          <datalist id="genre-options">
+            @for (g of genreSuggestions; track g) { <option [value]="g"></option> }
+          </datalist>
+        </div>
+      </div>
+
+      <div class="form-grid form-grid--2">
+        <div class="form-field">
+          <label for="licenseType">Royalty-Free License <span class="req" aria-hidden="true">*</span></label>
+          <input pInputText id="licenseType" type="text" name="licenseType" [(ngModel)]="book().licenseType" list="license-options" required />
+          <datalist id="license-options">
+            @for (l of licenseOptions; track l) { <option [value]="l"></option> }
+          </datalist>
+        </div>
+        <div class="form-field">
+          <label for="sourcePlatform">Archive Source</label>
+          <input pInputText id="sourcePlatform" type="text" name="sourcePlatform" [(ngModel)]="book().sourcePlatform" placeholder="e.g. Project Gutenberg / MIT Press Open" />
+        </div>
+      </div>
+
+      <div class="form-grid form-grid--2">
+        <div class="form-field">
+          <label for="isbn">ISBN / Archive ID <span class="req" aria-hidden="true">*</span></label>
+          <input pInputText id="isbn" type="text" name="isbn" [(ngModel)]="book().isbn" placeholder="e.g. PG-01228 or 978-…" required />
+        </div>
+        <div class="form-field">
+          <label for="publishedDate">Published Date <span class="req" aria-hidden="true">*</span></label>
+          <p-datepicker inputId="publishedDate" name="publishedDate" [(ngModel)]="book().publishedDate" [showIcon]="true"
+                        dateFormat="dd/mm/yy" placeholder="dd/mm/yyyy" styleClass="w-full" [inputStyle]="{ width: '100%' }" appendTo="body" required />
+        </div>
+      </div>
+
+      <div class="form-grid form-grid--2">
+        <div class="form-field">
+          <label for="language">Language</label>
+          <input pInputText id="language" type="text" name="language" [(ngModel)]="book().language" placeholder="English" />
+        </div>
+        <div class="form-field">
+          <label for="pageCount">Page Count</label>
+          <input pInputText id="pageCount" type="number" name="pageCount" [(ngModel)]="book().pageCount" min="1" placeholder="Auto-detected on PDF upload" />
+        </div>
+      </div>
+
+      <div class="form-grid form-grid--2">
+        <div class="form-field">
+          <label for="sourceUrl">Official Source URL</label>
+          <input pInputText id="sourceUrl" type="url" name="sourceUrl" [(ngModel)]="book().sourceUrl" placeholder="https://www.gutenberg.org/ebooks/..." />
+        </div>
+        <div class="form-field">
+          <label for="pdfUrl">External Free PDF URL (optional)</label>
+          <input pInputText id="pdfUrl" type="url" name="pdfUrl" [(ngModel)]="book().pdfUrl" placeholder="https://.../book.pdf" />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="pdfFile">Upload Digital PDF File (.pdf, max 25 MB)</label>
+        <div class="pdf-upload">
+          <input id="pdfFile" type="file" accept="application/pdf,.pdf" (change)="onFileSelected($event)" />
+          @if (selectedPdf(); as file) {
+            <span class="mono small">{{ file.name }} ({{ (file.size / 1024).toFixed(0) }} KB)</span>
+          } @else {
+            <span class="hint">Uploaded PDFs are streamed natively in the ShelfMind Reading Room and indexed by AI search.</span>
+          }
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="description">Description <span class="req" aria-hidden="true">*</span></label>
+        <textarea pTextarea id="description" name="description" [(ngModel)]="book().description" rows="4"
+                  placeholder="Describe the themes, chapters, and concepts covered in this book for semantic search." required></textarea>
+      </div>
+
+      <div class="form-actions">
+        <p-button type="submit" [label]="editBookId() ? 'Save changes' : 'Publish to ShelfMind'" icon="pi pi-check" size="large" [loading]="loading()" [disabled]="!isFormValid() || loading()" />
+        <p-button type="button" label="Cancel" severity="secondary" [outlined]="true" size="large" (onClick)="cancel()" />
+      </div>
+    </form>
+  </div>
+</div>

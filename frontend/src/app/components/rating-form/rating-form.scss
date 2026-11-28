@@ -1,0 +1,5 @@
+:host { display: block; }
+.rating-form__field { display: grid; gap: 0.9rem; justify-items: start; }
+.rating-form__label { font-weight: 600; font-size: 0.9rem; color: var(--p-app-muted); }
+.muted i { margin-right: 0.4rem; }
+p-button, ::ng-deep .rating-form__field .p-button { width: 100%; }

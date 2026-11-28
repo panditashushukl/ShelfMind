@@ -1,0 +1,116 @@
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jpa:
+    hibernate:
+      ddl-auto: none
+  docker:
+    compose:
+      file: docker-compose.db.yml
+      enabled: ${SPRING_DOCKER_COMPOSE_ENABLED:false}
+  security:
+    oauth2:
+      client:
+        registration:
+          github:
+            client-id: ${GITHUB_CLIENT_ID:disabled}
+            client-secret: ${GITHUB_SECRET:disabled}
+            redirect-uri: ${GITHUB_REDIRECT_URI:http://localhost:4200/login/oauth2/code/github}
+
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 26MB
+  ai:
+    mcp:
+      server:
+        name: shelfmind-library
+        version: 1.0.0
+        type: SYNC
+        protocol: STATELESS            # streamable HTTP without sessions: read-only tools need none
+        instructions: "Read-only catalogue of the ShelfMind open-access digital book library: search, details, counts, by author, by genre."
+        streamable-http:
+          mcp-endpoint: /mcp
+        request-timeout: 20s
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          options:
+            model: ${GEMINI_CHAT_MODEL:gemini-2.0-flash}
+            max-output-tokens: 1024
+        embedding:
+          api-key: ${GEMINI_API_KEY:}
+          text:
+            options:
+              model: ${GEMINI_EMBEDDING_MODEL:text-embedding-004}
+              dimensions: 768
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: 86400000
+  jwtRefreshExpirationMs: 86400000
+
+frontend:
+  url: ${FRONTEND_URL}
+
+social:
+  feature:
+    oauth2:
+      enabled: true
+
+quartz:
+  scheduler:
+    cron: "0 0 0 * * ?"  # Every day at midnight
+
+app:
+  version: @project.version@
+  build-time: @maven.build.timestamp@
+  storage:
+    pdf-dir: ${PDF_STORAGE_DIR:data/pdfs}
+  indexing:
+    # Qdrant indexing, see docs/AI.md
+    scheduled:
+      enabled: ${APP_INDEXING_SCHEDULED_ENABLED:true}   # nightly full (incremental) reindex
+      cron: ${APP_INDEXING_SCHEDULED_CRON:0 0 0 * * *}  # Spring 6-field cron: sec min hour day month weekday
+      zone: ${APP_INDEXING_SCHEDULED_ZONE:}             # e.g. Europe/Zurich; empty = JVM default time zone
+    on-change:
+      enabled: ${APP_INDEXING_ON_CHANGE_ENABLED:true}   # index/remove the single book right after create/delete
+
+qdrant:
+  url: ${QDRANT_URL}
+  collection: books
+  init-collection: true   # create the collection (768, Cosine) on startup if missing
+  score-threshold: 0      # 0 = off; set e.g. 0.5 once tuned from the DEBUG score logs
+
+ai:
+  enabled: true
+  daily-limit: 20
+  anonymous-daily-limit: 5   # per client IP, for the public /ask/stream endpoint
+  search-limit: 15
+  max-tool-calls: 3          # max tool calls per chat question
+
+mcp:
+  api-token: ${MCP_API_TOKEN:}   # Authorization: Bearer for /mcp (MCP server); the endpoint answers 401 to everyone when empty
+  rate-limit-per-minute: 60
+
+index:
+  api-token: ${INDEX_API_TOKEN:}   # X-Index-Token for the manual /index call; disabled when empty
+
+ollama:
+  api-url: ${OLLAMA_URL:http://localhost:11434}
+
+server:
+  forward-headers-strategy: framework
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

@@ -1,0 +1,66 @@
+<article class="ed-card panel rise" [style.--i]="index()">
+  <div class="ed-card__media">
+    <a [routerLink]="['/books', book().id]" class="ed-card__cover-link" tabindex="-1" aria-hidden="true">
+      <app-book-cover [book]="book()" />
+    </a>
+    <button
+      type="button"
+      class="save-btn"
+      [class.is-saved]="isSaved()"
+      (click)="toggleSave()"
+      [attr.aria-pressed]="isSaved()"
+      [attr.aria-label]="isSaved() ? 'Remove from My Shelf' : 'Save to My Shelf'">
+      <i class="pi" [class.pi-bookmark-fill]="isSaved()" [class.pi-bookmark]="!isSaved()" aria-hidden="true"></i>
+    </button>
+    @if (hasPdf()) {
+      <span class="pdf-tag mono"><i class="pi pi-file-pdf" aria-hidden="true"></i> FREE PDF</span>
+    }
+  </div>
+
+  <div class="ed-card__body">
+    <div class="ed-card__badges">
+      @if (book().genre) {
+        <span class="genre-pill"><span class="dot" [style.background]="dot()" aria-hidden="true"></span>{{ book().genre }}</span>
+      }
+      @if (book().licenseType) {
+        <span class="license-pill mono">{{ book().licenseType }}</span>
+      }
+    </div>
+
+    <h3 class="ed-card__title">
+      <a class="ed-card__link" [routerLink]="['/books', book().id]">{{ book().title }}</a>
+    </h3>
+    <p class="ed-card__author">{{ book().author }}</p>
+
+    <div class="ed-card__stats tnum">
+      @if (book().pageCount) {
+        <span>{{ book().pageCount }} pp</span>
+      }
+      @if (rating() > 0) {
+        <span class="rating" [attr.aria-label]="'Rated ' + rating() + ' out of 5'">
+          <i class="pi pi-star-fill" aria-hidden="true"></i>{{ rating() }}
+        </span>
+      }
+      @if (book().isAvailable) {
+        <span class="badge badge--ok"><i class="pi pi-check-circle" aria-hidden="true"></i>Available</span>
+      } @else {
+        <span class="badge badge--busy"><i class="pi pi-clock" aria-hidden="true"></i>Borrowed</span>
+      }
+    </div>
+
+    <div class="ed-card__actions">
+      @if (hasPdf()) {
+        <a class="btn-read" [routerLink]="['/books', book().id, 'read']">
+          <i class="pi pi-book" aria-hidden="true"></i> Read PDF
+        </a>
+      } @else {
+        <a class="btn-read" [routerLink]="['/books', book().id]">
+          <i class="pi pi-eye" aria-hidden="true"></i> View
+        </a>
+      }
+      <button type="button" class="btn-ai" (click)="askAbout()" [attr.aria-label]="'Ask AI about ' + book().title">
+        <i class="pi pi-sparkles" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+</article>

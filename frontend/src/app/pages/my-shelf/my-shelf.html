@@ -1,0 +1,107 @@
+<div class="page container">
+  <p-toast />
+
+  <header class="shelf-head">
+    <div>
+      <p class="eyebrow">Personal Reading Room</p>
+      <h1>My Shelf</h1>
+      <p class="muted">Saved open-access editions, active copy loans, and your contributed books.</p>
+    </div>
+    @if (auth.isLoggedIn()) {
+      <a class="cta-btn" routerLink="/contribute"><i class="pi pi-plus" aria-hidden="true"></i> Contribute edition</a>
+    }
+  </header>
+
+  @if (!auth.isLoggedIn()) {
+    <div class="panel state">
+      <i class="pi pi-lock state__icon" aria-hidden="true"></i>
+      <h2>Sign in to view your reading shelf</h2>
+      <p class="muted">Save royalty-free PDFs for quick reading, track active copy loans, and manage contributed titles.</p>
+      <div class="state__actions">
+        <p-button label="Sign in" icon="pi pi-sign-in" routerLink="/login" />
+        <p-button label="Create account" severity="secondary" [outlined]="true" routerLink="/signup" />
+      </div>
+    </div>
+  } @else if (loading()) {
+    <div class="grid">
+      @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-card"></div> }
+    </div>
+  } @else {
+    <section class="shelf-sec" aria-labelledby="saved-title">
+      <h2 id="saved-title" class="shelf-sec__title">Saved Editions <span class="count tnum">{{ savedBooks().length }}</span></h2>
+      @if (savedBooks().length === 0) {
+        <div class="panel empty-inline">
+          <p class="muted">You have not saved any books yet. Click the bookmark button on any edition in the catalog.</p>
+          <p-button label="Browse Catalog" severity="secondary" [outlined]="true" routerLink="/books" />
+        </div>
+      } @else {
+        <div class="grid" role="list">
+          @for (b of savedBooks(); track b.id; let i = $index) {
+            <div role="listitem"><app-book-card [book]="b" [index]="i" /></div>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="shelf-sec" aria-labelledby="loans-title">
+      <h2 id="loans-title" class="shelf-sec__title">Active Loans <span class="count tnum">{{ activeBorrows().length }}</span></h2>
+      @if (activeBorrows().length === 0) {
+        <p class="muted">No physical copies currently borrowed.</p>
+      } @else {
+        <div class="loan-list">
+          @for (loan of activeBorrows(); track loan.id ?? loan.bookId) {
+            <article class="panel loan-card">
+              <div>
+                <a class="loan-card__title" [routerLink]="['/books', loan.bookId]">{{ loan.bookTitle || ('Book #' + loan.bookId) }}</a>
+                <p class="muted small">{{ loan.bookAuthor }} @if (loan.bookGenre) { · {{ loan.bookGenre }} }</p>
+                <p class="mono small muted">Due {{ loan.borrowEndDate | date: 'd MMM yyyy' }}</p>
+              </div>
+              <div class="loan-card__actions">
+                <a class="btn-outline" [routerLink]="['/books', loan.bookId, 'read']"><i class="pi pi-file-pdf" aria-hidden="true"></i> Read PDF</a>
+                <p-button label="Return copy" icon="pi pi-undo" severity="warn" size="small" (onClick)="returnBook(loan.bookId)" />
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+
+    @if (pastBorrows().length) {
+      <section class="shelf-sec" aria-labelledby="history-title">
+        <h2 id="history-title" class="shelf-sec__title">Loan History <span class="count tnum">{{ pastBorrows().length }}</span></h2>
+        <div class="loan-list">
+          @for (loan of pastBorrows(); track loan.id ?? loan.bookId) {
+            <div class="panel loan-card">
+              <div>
+                <a class="loan-card__title" [routerLink]="['/books', loan.bookId]">{{ loan.bookTitle || ('Book #' + loan.bookId) }}</a>
+                <p class="mono small muted">Returned {{ loan.borrowEndDate | date: 'd MMM yyyy' }}</p>
+              </div>
+              <span class="badge badge--neutral">Returned</span>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <section class="shelf-sec" aria-labelledby="contrib-title">
+      <h2 id="contrib-title" class="shelf-sec__title">My Contributed Editions <span class="count tnum">{{ contributed().length }}</span></h2>
+      @if (contributed().length === 0) {
+        <p class="muted">You haven't contributed an edition yet.</p>
+      } @else {
+        <div class="loan-list">
+          @for (b of contributed(); track b.id) {
+            <div class="panel loan-card">
+              <div>
+                <a class="loan-card__title" [routerLink]="['/books', b.id]">{{ b.title }}</a>
+                <p class="muted small">{{ b.author }} · <span class="mono">{{ b.licenseType }}</span></p>
+              </div>
+              <div class="loan-card__actions">
+                <a class="btn-outline" [routerLink]="['/books', b.id, 'edit']"><i class="pi pi-pencil" aria-hidden="true"></i> Edit / PDF</a>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>
